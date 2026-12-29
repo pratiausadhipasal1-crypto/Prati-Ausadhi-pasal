@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prati Ausadhi Pasal - Billing & Stock</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#066f3f" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --primary: #066f3f;
+      --primary-dark: #04512e;
+      --blue: #1d63dc;
+      --orange: #d97706;
+      --purple: #6d28d9;
+      --danger: #dc2626;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ec;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+
+    /* Header */
+    .shop-header { position: relative; text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 12px; }
+    .dda-badge { position: absolute; top: 0; right: 0; font-size: 12px; font-weight: 700; color: var(--primary-dark); background: #e6f4ec; padding: 3px 8px; border-radius: 6px; border: 1px solid #b8e0c9; }
+    .shop-header h1 { margin: 0; color: var(--primary); font-size: 24px; letter-spacing: 0.5px; }
+    .shop-header .sub-title { font-size: 13px; font-weight: 700; color: #334155; margin: 2px 0 4px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .shop-header p { margin: 2px 0; font-size: 13px; color: var(--muted); }
+
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .meta-row input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; width: 140px; }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .tab-btn { padding: 10px 8px; border: 1px solid var(--border); background: #fff; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--text); text-align: center; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .badge { background: var(--danger); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 11px; margin-left: 4px; }
+
+    /* Buttons */
+    .btn { padding: 9px 13px; border: none; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer; color: #fff; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-primary { background: var(--primary); }
+    .btn-blue { background: var(--blue); }
+    .btn-orange { background: var(--orange); }
+    .btn-purple { background: var(--purple); }
+    .btn-danger { background: var(--danger); }
+    .btn-light { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .status-bar { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 8px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+
+    /* Forms */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
+    .pack-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .pack-chip { padding: 3px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); border-radius: 6px; background: #f8fafc; cursor: pointer; }
+    .pack-chip:hover { background: #e2e8f0; }
+
+    /* Discount buttons */
+    .disc-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .disc-btn { padding: 7px 13px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text); }
+    .disc-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; font-size: 12px; color: #334155; }
+    .low-stock { background: #fef2f2; color: #991b1b; font-weight: 700; }
+    .expired-row { background: #fee2e2; color: #991b1b; }
+    .near-expiry-row { background: #fffbeb; color: #92400e; }
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .tag-red { background: #fee2e2; color: #b91c1c; }
+    .tag-amber { background: #fef3c7; color: #b45309; }
+    .tag-green { background: #dcfce7; color: #166534; }
+
+    /* Totals */
+    .totals-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .total-line { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+    .total-line.grand { font-size: 18px; font-weight: 800; color: var(--primary-dark); border-top: 2px solid var(--border); padding-top: 6px; margin-top: 6px; }
+
+    .hidden { display: none !important; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-card .num { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    /* Print Area */
+    #printArea { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 4mm; }
+      #printArea.thermal { max-width: 78mm; font-size: 11px; margin: 0 auto; }
+      #printArea.thermal table th, #printArea.thermal table td { padding: 3px 2px; font-size: 10.5px; }
+      #printArea.normal { max-width: 210mm; font-size: 13px; }
+      .print-header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 6px; position: relative; }
+      .print-header h2 { margin: 0; font-size: 16px; }
+      .print-dda { font-size: 10px; font-weight: bold; }
+      .print-meta { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; flex-wrap: wrap; }
+      #printArea table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+      #printArea th, #printArea td { border-bottom: 1px dashed #ccc; padding: 4px 3px; text-align: left; }
+      .print-totals { border-top: 1px dashed #000; padding-top: 5px; font-size: 12px; }
+      .print-footer { text-align: center; font-size: 10.5px; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 5px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header Card -->
+  <div class="card">
+    <div class="shop-header">
+      <div class="dda-badge">D.D.A. No: 2206</div>
+      <h1>PRATI AUSADHI PASAL</h1>
+      <div class="sub-title">Chemist &amp; Druggists</div>
+      <p>Nepal Medical College, Jorpati, Attarkhel</p>
+      <p>Phone: 9851121096, 9843656174 | PAN No: 301333067</p>
+    </div>
+
+    <div class="meta-row">
+      <div>Bill No: <span id="billNoDisplay">1001</span></div>
+      <div>Date (BS): <input type="text" id="dateBS" placeholder="2083 Poush 9" /></div>
+      <div>Date (AD): <input type="date" id="dateAD" /></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('billing')">🧾 Billing</button>
+      <button class="tab-btn" onclick="switchTab('stock')">📦 Stock</button>
+      <button class="tab-btn" onclick="switchTab('alerts')">🔔 Alerts <span id="alertBadge" class="badge hidden">0</span></button>
+      <button class="tab-btn" onclick="switchTab('credits')">📒 Due List</button>
+      <button class="tab-btn" onclick="switchTab('sales')">📊 Daily Sales</button>
+      <button class="tab-btn" onclick="switchTab('backup')">💾 Backup</button>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="pullFromSheet()">🔄 Pull from Sheet</button>
+      <button class="btn btn-blue" onclick="pushToSheet()">☁️ Push to Sheet</button>
+      <button class="btn btn-purple" onclick="document.getElementById('ocrStripInput').click()">📷 Strip Photo (OCR)</button>
+      <button class="btn btn-orange" onclick="document.getElementById('ocrInvoiceInput').click()">📄 Scan Bill (Invoice)</button>
+      <input type="file" id="ocrStripInput" accept="image/*" class="hidden" onchange="handleOCR(event, 'strip')" />
+      <input type="file" id="ocrInvoiceInput" accept="image/*" class="hidden" onchange="handleOCR(event, 'invoice')" />
+    </div>
+    <div id="statusBar" class="status-bar">Ready — Offline mode active (all data saved on this device).</div>
+  </div>
+
+  <!-- BILLING TAB -->
+  <div id="tab-billing" class="card">
+    <h3 style="margin-top:0;">New Bill</h3>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Customer Name (Optional)</label>
+        <input type="text" id="custName" placeholder="Leave blank for Walk-in" />
+      </div>
+      <div class="form-group">
+        <label>Customer Phone (Optional)</label>
+        <input type="text" id="custPhone" placeholder="98XXXXXXXX" />
+      </div>
+    </div>
+
+    <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Select / Search Medicine</label>
+          <input type="text" id="billMedSearch" list="medListOptions" placeholder="Type medicine name..." oninput="onSelectBillMed()" />
+          <datalist id="medListOptions"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Sell Unit</label>
+          <select id="billUnit" onchange="updateBillRate()">
+            <option value="strip">Strip / Box / Bottle / Pcs</option>
+            <option value="tab">Tablet / Capsule (Loose)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Qty</label>
+          <input type="number" id="billQty" value="1" min="0.5" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label>Rate (Rs.)</label>
+          <input type="number" id="billRate" value="0" step="0.01" />
+        </div>
+      </div>
+      <div id="selectedMedInfo" style="font-size:12px; color:var(--primary-dark); font-weight:600; margin-bottom:8px;"></div>
+      <button class="btn btn-primary" onclick="addToBill()">➕ Add to Bill</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>S.N.</th>
+            <th>Medicine</th>
+            <th>Unit</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Amount</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="billItemsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="totals-box">
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:5px;">Discount:</label>
+          <div class="disc-group">
+            <button class="disc-btn active" data-disc="0" onclick="setDiscount(0)">0%</button>
+            <button class="disc-btn" data-disc="3" onclick="setDiscount(3)">3%</button>
+            <button class="disc-btn" data-disc="5" onclick="setDiscount(5)">5%</button>
+            <button class="disc-btn" data-disc="7" onclick="setDiscount(7)">7%</button>
+            <button class="disc-btn" data-disc="10" onclick="setDiscount(10)">10%</button>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+            <input type="checkbox" id="vatToggle" onchange="renderBill()" style="width:18px; height:18px;" />
+            Apply 13% VAT (Optional)
+          </label>
+          <select id="paymentMode" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); font-weight:600;">
+            <option value="Cash">Cash</option>
+            <option value="eSewa/QR">eSewa / QR / Fonepay</option>
+            <option value="Credit">Credit (बाँकी)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div class="total-line"><span>Subtotal:</span><span>Rs. <span id="subTotal">0.00</span></span></div>
+        <div class="total-line"><span>Discount (<span id="discPctLbl">0</span>%):</span><span>- Rs. <span id="discAmt">0.00</span></span></div>
+        <div class="total-line" id="vatLine" style="display:none;"><span>VAT (13%):</span><span>+ Rs. <span id="vatAmt">0.00</span></span></div>
+        <div class="total-line grand"><span>Grand Total:</span><span>Rs. <span id="grandTotal">0.00</span></span></div>
+      </div>
+
+      <div class="action-bar" style="margin-top:12px;">
+        <button class="btn btn-primary" onclick="saveAndPrint('thermal')">🖨️ Save &amp; Thermal Print</button>
+        <button class="btn btn-blue" onclick="saveAndPrint('normal')">🖨️ Save &amp; Normal Print (A4/A5)</button>
+        <button class="btn btn-light" onclick="clearCurrentBill(true)">🧹 New / Clear Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOCK TAB -->
+  <div id="tab-stock" class="card hidden">
+    <h3 style="margin-top:0;">Add / Update Stock Item</h3>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Medicine Name / mg</label>
+        <input type="text" id="stName" placeholder="e.g. Lintor M 500" oninput="autoDetectForm()" />
+      </div>
+      <div class="form-group">
+        <label>Form (Auto-Detected)</label>
+        <select id="stForm">
+          <option value="Tablet">Tablet</option>
+          <option value="Capsule">Capsule</option>
+          <option value="Syrup">Syrup</option>
+          <option value="Ointment">Ointment</option>
+          <option value="Gel">Gel</option>
+          <option value="Injection">Injection</option>
+          <option value="Drops">Drops</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Party / Supplier Name</label>
+        <input type="text" id="stParty" placeholder="e.g. Kathmandu Distributors" />
+      </div>
+      <div class="form-group">
+        <label>Party Bill No.</label>
+        <input type="text" id="stPartyBill" placeholder="Optional" />
+      </div>
+      <div class="form-group">
+        <label>Batch No.</label>
+        <input type="text" id="stBatch" placeholder="Batch" />
+      </div>
+      <div class="form-group">
+        <label>Exp Date (YYYY-MM or MMM.YYYY)</label>
+        <input type="text" id="stExp" placeholder="2028-05 or MAY.2028" />
+      </div>
+      <div class="form-group">
+        <label>Pack Size (Tabs/Strip)</label>
+        <input type="number" id="stPack" value="10" min="1" />
+        <div class="pack-presets">
+          <span class="pack-chip" onclick="setPack(4)">4</span>
+          <span class="pack-chip" onclick="setPack(5)">5</span>
+          <span class="pack-chip" onclick="setPack(7)">7</span>
+          <span class="pack-chip" onclick="setPack(10)">10</span>
+          <span class="pack-chip" onclick="setPack(14)">14</span>
+          <span class="pack-chip" onclick="setPack(15)">15</span>
+          <span class="pack-chip" onclick="setPack(30)">30</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Strip / Unit MRP (Rs.)</label>
+        <input type="number" id="stMrp" value="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Stock Qty (Strips/Bottles/Pcs)</label>
+        <input type="number" id="stQty" value="0" step="0.01" />
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveStockItem()">💾 Save to Stock</button>
+
+    <h3 style="margin-top:18px;">Stock List (<span id="stockCount">0</span> items)</h3>
+    <input type="text" id="stockSearch" placeholder="Search medicine or party..." oninput="renderStock()" style="width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); margin-bottom:10px;" />
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Form</th>
+            <th>Party</th>
+            <th>Batch</th>
+            <th>Exp</th>
+            <th>Pack</th>
+            <th>MRP</th>
+            <th>Stock</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="stockTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALERTS TAB -->
+  <div id="tab-alerts" class="card hidden">
+    <h3 style="margin-top:0;">Expiry &amp; Low Stock Alerts</h3>
+    <p style="font-size:12.5px; color:var(--muted);">म्याद सकिएका, ९० दिनभित्र सकिने र ५ भन्दा कम स्टक भएका औषधिहरू यहाँ देखिन्छन्।</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Exp Date</th>
+            <th>Stock</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="alertsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DUE / CREDIT LIST TAB -->
+  <div id="tab-credits" class="card hidden">
+    <h3 style="margin-top:0;">Credit / Due List (बाँकी खाता)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Bill No</th>
+            <th>Customer</th>
+            <th>Phone</th>
+            <th>Due Amount (Rs.)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="creditsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DAILY SALES TAB -->
+  <div id="tab-sales" class="card hidden">
+    <h3 style="margin-top:0;">Daily Sales Summary (Today)</h3>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num" id="statBills">0</div><div class="lbl">Total Bills</div></div>
+      <div class="stat-card"><div class="num">Rs. <span id="statCash">0</span></div><div class="lbl">Cash</div></div>
+      <div class="stat-card"><div class="num">Rs. <span id="statOnline">0</span></div><div class="lbl">eSewa / QR</div></div>
+      <div class="stat-card"><div class="num">Rs. <span id="statCredit">0</span></div><div class="lbl">Credit (बाँकी)</div></div>
+      <div class="stat-card"><div class="num">Rs. <span id="statTotal">0</span></div><div class="lbl">Total Sales</div></div>
+    </div>
+    <h4>Saved Bills (Recent)</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Bill No</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Mode</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BACKUP TAB -->
+  <div id="tab-backup" class="card hidden">
+    <h3 style="margin-top:0;">Backup &amp; Restore</h3>
+    <p style="font-size:13px; color:var(--muted);">आफ्नो स्टक, बिल र बाँकी खाताको सुरक्षित ब्याकअप राख्नुहोस्।</p>
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="downloadBackup()">⬇️ Download Backup (.json)</button>
+      <button class="btn btn-blue" onclick="document.getElementById('restoreInput').click()">⬆️ Restore Backup (.json)</button>
+      <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreBackup(event)" />
+    </div>
+  </div>
+
+</div>
+
+<!-- Printable Receipt Area -->
+<div id="printArea"></div>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbzuUCZZ3bOy2hhjVRKFkc3-6mmYQodMz_FHetqMyJZ46EPuqoKImvSp817NtTYAE2jcsg/exec";
+
+let stock = JSON.parse(localStorage.getItem("pap_stock") || "[]");
+let bills = JSON.parse(localStorage.getItem("pap_bills") || "[]");
+let credits = JSON.parse(localStorage.getItem("pap_credits") || "[]");
+let billNo = parseInt(localStorage.getItem("pap_billNo") || "1001", 10);
+let currentBill = [];
+let currentDiscount = 0;
+
+function init() {
+  document.getElementById("dateAD").value = new Date().toISOString().split("T")[0];
+  document.getElementById("billNoDisplay").innerText = billNo;
+  refreshAll();
+}
+
+function saveLocal() {
+  localStorage.setItem("pap_stock", JSON.stringify(stock));
+  localStorage.setItem("pap_bills", JSON.stringify(bills));
+  localStorage.setItem("pap_credits", JSON.stringify(credits));
+  localStorage.setItem("pap_billNo", String(billNo));
+}
+
+function setStatus(msg) {
+  document.getElementById("statusBar").innerText = msg;
+}
+
+function switchTab(tab) {
+  ["billing","stock","alerts","credits","sales","backup"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+  });
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    b.classList.toggle("active", ["billing","stock","alerts","credits","sales","backup"][i] === tab);
+  });
+  refreshAll();
+}
+
+function setPack(n) { document.getElementById("stPack").value = n; }
+
+function autoDetectForm() {
+  const n = document.getElementById("stName").value.toLowerCase();
+  const sel = document.getElementById("stForm");
+  if (/cap|capsule/.test(n)) sel.value = "Capsule";
+  else if (/syp|syrup|susp|liquid|ml\b/.test(n)) sel.value = "Syrup";
+  else if (/oint|ointment|cream/.test(n)) sel.value = "Ointment";
+  else if (/gel|जेल/.test(n)) sel.value = "Gel";
+  else if (/inj|injection|vial|amp/.test(n)) sel.value = "Injection";
+  else if (/drop|eye|ear|nasal/.test(n)) sel.value = "Drops";
+  else sel.value = "Tablet";
+}
+
+function saveStockItem() {
+  const name = document.getElementById("stName").value.trim();
+  if (!name) return alert("Medicine name required!");
+  const item = {
+    name,
+    form: document.getElementById("stForm").value,
+    party: document.getElementById("stParty").value.trim(),
+    partyBill: document.getElementById("stPartyBill").value.trim(),
+    batch: document.getElementById("stBatch").value.trim(),
+    exp: document.getElementById("stExp").value.trim(),
+    pack: parseFloat(document.getElementById("stPack").value) || 10,
+    mrp: parseFloat(document.getElementById("stMrp").value) || 0,
+    qty: parseFloat(document.getElementById("stQty").value) || 0
+  };
+  const idx = stock.findIndex(x => x.name.toLowerCase() === name.toLowerCase() && x.batch.toLowerCase() === item.batch.toLowerCase());
+  if (idx >= 0) stock[idx] = item;
+  else stock.push(item);
+  saveLocal();
+  ["stName","stParty","stPartyBill","stBatch","stExp"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("stMrp").value = 0;
+  document.getElementById("stQty").value = 0;
+  setStatus(`Saved "${name}" to stock.`);
+  refreshAll();
+}
+
+function deleteStock(i) {
+  if (!confirm("Delete this medicine from stock?")) return;
+  stock.splice(i, 1);
+  saveLocal();
+  refreshAll();
+}
+
+function parseExpDate(str) {
+  if (!str) return null;
+  const s = str.trim().replace(/\./g, "-").replace(/\//g, "-");
+  const d = new Date(s + (s.length <= 7 ? "-01" : ""));
+  if (!isNaN(d)) return d;
+  const m = s.match(/([a-zA-Z]{3,})-(\d{2,4})/);
+  if (m) {
+    const yr = m[2].length === 2 ? "20" + m[2] : m[2];
+    const d2 = new Date(`${m[1]} 1, ${yr}`);
+    if (!isNaN(d2)) return d2;
+  }
+  return null;
+}
+
+function getAlertStatus(item) {
+  const alerts = [];
+  const d = parseExpDate(item.exp);
+  if (d) {
+    const diffDays = (d - new Date()) / (1000 * 60 * 60 * 24);
+    if (diffDays < 0) alerts.push({ type: "expired", label: "Expired" });
+    else if (diffDays <= 90) alerts.push({ type: "near", label: `Exp in ${Math.ceil(diffDays)}d` });
+  }
+  if ((parseFloat(item.qty) || 0) <= 5) alerts.push({ type: "low", label: "Low Stock" });
+  return alerts;
+}
+
+function renderStock() {
+  const q = (document.getElementById("stockSearch").value || "").toLowerCase();
+  const body = document.getElementById("stockTableBody");
+  body.innerHTML = "";
+  stock.forEach((s, i) => {
+    if (q && !s.name.toLowerCase().includes(q) && !(s.party || "").toLowerCase().includes(q)) return;
+    const isLow = (parseFloat(s.qty) || 0) <= 5;
+    body.innerHTML += `<tr class="${isLow ? 'low-stock' : ''}">
+      <td>${s.name}</td><td>${s.form || 'Tablet'}</td><td>${s.party || '-'}</td><td>${s.batch || '-'}</td>
+      <td>${s.exp || '-'}</td><td>${s.pack || 10}</td><td>${s.mrp}</td><td>${Number(s.qty).toFixed(2)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteStock(${i})">🗑️</button></td>
+    </tr>`;
+  });
+  document.getElementById("stockCount").innerText = stock.length;
+
+  const dl = document.getElementById("medListOptions");
+  dl.innerHTML = stock.map(s => `<option value="${s.name}"></option>`).join("");
+}
+
+function renderAlerts() {
+  const body = document.getElementById("alertsBody");
+  body.innerHTML = "";
+  let count = 0;
+  stock.forEach(s => {
+    const al = getAlertStatus(s);
+    if (!al.length) return;
+    count++;
+    const badges = al.map(a => `<span class="tag ${a.type === 'near' ? 'tag-amber' : 'tag-red'}">${a.label}</span>`).join(" ");
+    const cls = al.some(a => a.type === 'expired') ? 'expired-row' : (al.some(a => a.type === 'near') ? 'near-expiry-row' : 'low-stock');
+    body.innerHTML += `<tr class="${cls}"><td>${s.name}</td><td>${s.batch || '-'}</td><td>${s.exp || '-'}</td><td>${Number(s.qty).toFixed(2)}</td><td>${badges}</td></tr>`;
+  });
+  const badge = document.getElementById("alertBadge");
+  badge.innerText = count;
+  badge.classList.toggle("hidden", count === 0);
+}
+
+// Billing
+function findStockByName(name) {
+  return stock.find(s => s.name.toLowerCase() === name.trim().toLowerCase());
+}
+
+function onSelectBillMed() {
+  const s = findStockByName(document.getElementById("billMedSearch").value);
+  const info = document.getElementById("selectedMedInfo");
+  if (s) {
+    info.innerText = `Form: ${s.form || 'Tablet'} | Pack: ${s.pack || 10} | Strip MRP: Rs. ${s.mrp} | Avail Stock: ${Number(s.qty).toFixed(2)}`;
+    updateBillRate();
+  } else {
+    info.innerText = "";
+  }
+}
+
+function updateBillRate() {
+  const s = findStockByName(document.getElementById("billMedSearch").value);
+  if (!s) return;
+  const unit = document.getElementById("billUnit").value;
+  document.getElementById("billRate").value = unit === "tab" ? (s.mrp / (s.pack || 10)).toFixed(2) : s.mrp;
+}
+
+function addToBill() {
+  const name = document.getElementById("billMedSearch").value.trim();
+  const qty = parseFloat(document.getElementById("billQty").value) || 0;
+  const rate = parseFloat(document.getElementById("billRate").value) || 0;
+  const unit = document.getElementById("billUnit").value;
+  if (!name || qty <= 0) return alert("Enter valid medicine & quantity.");
+
+  const s = findStockByName(name);
+  let deduct = qty;
+  if (s && unit === "tab") deduct = qty / (s.pack || 10);
+  if (s) s.qty = Math.max(0, (parseFloat(s.qty) || 0) - deduct);
+
+  currentBill.push({ name, unit, qty, rate, amount: qty * rate, deduct });
+  saveLocal();
+  document.getElementById("billMedSearch").value = "";
+  document.getElementById("billQty").value = 1;
+  document.getElementById("billRate").value = 0;
+  document.getElementById("selectedMedInfo").innerText = "";
+  refreshAll();
+}
+
+function removeBillItem(i) {
+  const item = currentBill[i];
+  const s = findStockByName(item.name);
+  if (s) s.qty = (parseFloat(s.qty) || 0) + item.deduct;
+  currentBill.splice(i, 1);
+  saveLocal();
+  refreshAll();
+}
+
+function setDiscount(pct) {
+  currentDiscount = pct;
+  document.querySelectorAll(".disc-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.disc) === pct));
+  renderBill();
+}
+
+function getTotals() {
+  const sub = currentBill.reduce((a, b) => a + b.amount, 0);
+  const discAmt = sub * (currentDiscount / 100);
+  const afterDisc = sub - discAmt;
+  const useVat = document.getElementById("vatToggle").checked;
+  const vatAmt = useVat ? afterDisc * 0.13 : 0;
+  return { sub, discAmt, vatAmt, useVat, grand: afterDisc + vatAmt };
+}
+
+function renderBill() {
+  const body = document.getElementById("billItemsBody");
+  body.innerHTML = currentBill.map((it, i) => `<tr>
+    <td>${i + 1}</td>
+    <td>${it.name}</td>
+    <td>${it.unit}</td>
+    <td>${it.qty}</td>
+    <td>${it.rate.toFixed(2)}</td>
+    <td>${it.amount.toFixed(2)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="removeBillItem(${i})">✖</button></td>
+  </tr>`).join("");
+
+  const t = getTotals();
+  document.getElementById("subTotal").innerText = t.sub.toFixed(2);
+  document.getElementById("discPctLbl").innerText = currentDiscount;
+  document.getElementById("discAmt").innerText = t.discAmt.toFixed(2);
+  document.getElementById("vatLine").style.display = t.useVat ? "flex" : "none";
+  document.getElementById("vatAmt").innerText = t.vatAmt.toFixed(2);
+  document.getElementById("grandTotal").innerText = t.grand.toFixed(2);
+}
+
+function clearCurrentBill(restoreStock) {
+  if (restoreStock) {
+    currentBill.forEach(it => {
+      const s = findStockByName(it.name);
+      if (s) s.qty = (parseFloat(s.qty) || 0) + it.deduct;
+    });
+  }
+  currentBill = [];
+  document.getElementById("custName").value = "";
+  document.getElementById("custPhone").value = "";
+  document.getElementById("vatToggle").checked = false;
+  setDiscount(0);
+  saveLocal();
+  refreshAll();
+}
+
+function saveAndPrint(mode) {
+  if (!currentBill.length) return alert("Bill is empty!");
+  const t = getTotals();
+  const custName = document.getElementById("custName").value.trim() || "Walk-in";
+  const custPhone = document.getElementById("custPhone").value.trim();
+  const payMode = document.getElementById("paymentMode").value;
+  const dateAD = document.getElementById("dateAD").value;
+  const dateBS = document.getElementById("dateBS").value;
+
+  const billObj = {
+    billNo, dateAD, dateBS, custName, custPhone, mode: payMode,
+    items: JSON.parse(JSON.stringify(currentBill)),
+    sub: t.sub, discPct: currentDiscount, discAmt: t.discAmt, vat: t.vatAmt, grand: t.grand
+  };
+  bills.unshift(billObj);
+  if (payMode === "Credit") {
+    credits.unshift({ billNo, dateAD, custName, custPhone, due: t.grand });
+  }
+
+  // Build print receipt
+  const pa = document.getElementById("printArea");
+  pa.className = mode;
+  pa.innerHTML = `
+    <div class="print-header">
+      <div class="print-dda">D.D.A. No: 2206</div>
+      <h2>PRATI AUSADHI PASAL</h2>
+      <div style="font-weight:bold; font-size:11px;">Chemist &amp; Druggists</div>
+      <div>Nepal Medical College, Jorpati, Attarkhel</div>
+      <div>Ph: 9851121096, 9843656174 | PAN: 301333067</div>
+    </div>
+    <div class="print-meta">
+      <div><strong>Bill:</strong> #${billNo}</div>
+      <div><strong>Date:</strong> ${dateBS || dateAD}</div>
+    </div>
+    ${custName !== "Walk-in" ? `<div style="font-size:11px; margin-bottom:5px;"><strong>Customer:</strong> ${custName} ${custPhone ? '('+custPhone+')' : ''}</div>` : ''}
+    <table>
+      <thead><tr><th>S.N.</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr></thead>
+      <tbody>
+        ${billObj.items.map((it, idx) => `<tr><td>${idx+1}</td><td>${it.name} (${it.unit})</td><td>${it.qty}</td><td>${it.rate.toFixed(2)}</td><td>${it.amount.toFixed(2)}</td></tr>`).join("")}
+      </tbody>
+    </table>
+    <div class="print-totals">
+      <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><span>Rs. ${t.sub.toFixed(2)}</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>Discount (${currentDiscount}%):</span><span>- Rs. ${t.discAmt.toFixed(2)}</span></div>
+      ${t.useVat ? `<div style="display:flex; justify-content:space-between;"><span>VAT (13%):</span><span>+ Rs. ${t.vatAmt.toFixed(2)}</span></div>` : ''}
+      <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:14px; margin-top:3px;"><span>Grand Total:</span><span>Rs. ${t.grand.toFixed(2)}</span></div>
+      <div style="font-size:10.5px; margin-top:3px;">Payment: ${payMode}</div>
+    </div>
+    <div class="print-footer">Thank you! Get well soon.</div>
+  `;
+
+  billNo++;
+  document.getElementById("billNoDisplay").innerText = billNo;
+  clearCurrentBill(false);
+  setStatus(`Bill #${billObj.billNo} saved (${payMode}). Opening print...`);
+  setTimeout(() => window.print(), 200);
+}
+
+function renderCredits() {
+  const body = document.getElementById("creditsBody");
+  body.innerHTML = credits.map((c, i) => `<tr>
+    <td>${c.dateAD}</td><td>#${c.billNo}</td><td>${c.custName}</td><td>${c.custPhone || '-'}</td>
+    <td><strong>Rs. ${c.due.toFixed(2)}</strong></td>
+    <td><button class="btn btn-primary btn-sm" onclick="payCredit(${i})">Pay</button></td>
+  </tr>`).join("");
+}
+
+function payCredit(i) {
+  const c = credits[i];
+  const amt = parseFloat(prompt(`Enter payment received from ${c.custName} (Due: Rs. ${c.due.toFixed(2)}):`, c.due.toFixed(2)));
+  if (!amt || amt <= 0) return;
+  c.due -= amt;
+  if (c.due <= 0.01) credits.splice(i, 1);
+  saveLocal();
+  refreshAll();
+}
+
+function renderSales() {
+  const today = new Date().toISOString().split("T")[0];
+  let cash = 0, online = 0, credit = 0, count = 0;
+  bills.forEach(b => {
+    if (b.dateAD === today) {
+      count++;
+      if (b.mode === "Cash") cash += b.grand;
+      else if (b.mode === "eSewa/QR") online += b.grand;
+      else credit += b.grand;
+    }
+  });
+  document.getElementById("statBills").innerText = count;
+  document.getElementById("statCash").innerText = cash.toFixed(2);
+  document.getElementById("statOnline").innerText = online.toFixed(2);
+  document.getElementById("statCredit").innerText = credit.toFixed(2);
+  document.getElementById("statTotal").innerText = (cash + online + credit).toFixed(2);
+
+  document.getElementById("salesBody").innerHTML = bills.slice(0, 30).map((b, i) => `<tr>
+    <td>#${b.billNo}</td><td>${b.dateAD}</td><td>${b.custName}</td><td>${b.mode}</td><td>Rs. ${b.grand.toFixed(2)}</td>
+    <td><button class="btn btn-orange btn-sm" onclick="returnBill(${i})">↩ Return</button></td>
+  </tr>`).join("");
+}
+
+function returnBill(i) {
+  const b = bills[i];
+  if (!confirm(`Return Bill #${b.billNo} and restore items to stock?`)) return;
+  b.items.forEach(it => {
+    const s = findStockByName(it.name);
+    if (s) s.qty = (parseFloat(s.qty) || 0) + (it.deduct || it.qty);
+  });
+  bills.splice(i, 1);
+  saveLocal();
+  setStatus(`Returned Bill #${b.billNo} and restored stock.`);
+  refreshAll();
+}
+
+// OCR
+async function handleOCR(e, mode) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus("Scanning photo with OCR... please wait.");
+  try {
+    const res = await Tesseract.recognize(file, "eng");
+    const text = res.data.text || "";
+    if (mode === "strip") {
+      document.getElementById("stName").value = text.split("\n")[0].trim().slice(0, 40);
+      autoDetectForm();
+      switchTab("stock");
+      setStatus("Strip photo scanned! Verify details and Save to Stock.");
+    } else {
+      alert("Invoice Scanned Text:\n\n" + text.slice(0, 600));
+      setStatus("Invoice scanned.");
+    }
+  } catch (err) {
+    setStatus("OCR error: " + err.message);
+  }
+}
+
+// Google Sheet Sync (Auto-Detect Columns)
+async function pullFromSheet() {
+  setStatus("Pulling stock from Google Sheet...");
+  try {
+    const res = await fetch(SHEET_URL);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      stock = data.map(row => ({
+        name: row.name || row.Name || row["Medicine Name"] || row.Medicine || row["Item Name"] || "Unknown",
+        form: row.form || row.Form || row.Type || "Tablet",
+        party: row.party || row.Party || row.Supplier || "",
+        partyBill: row.partyBill || row["Bill No"] || "",
+        batch: row.batch || row.Batch || row["Batch No"] || row["Batch No."] || "",
+        exp: row.exp || row.Exp || row.Expiry || row["Exp Date"] || row["Expiry Date"] || "",
+        pack: parseFloat(row.pack || row.Pack || row["Pack Size"] || 10) || 10,
+        mrp: parseFloat(row.mrp || row.MRP || row.Rate || row.Price || 0) || 0,
+        qty: parseFloat(row.qty || row.Qty || row.Stock || row.Quantity || row["Stock Qty"] || 0) || 0
+      }));
+      saveLocal();
+      refreshAll();
+      setStatus(`Synced ${stock.length} items from Google Sheet.`);
+    } else {
+      setStatus("Sheet returned unexpected format.");
+    }
+  } catch (e) {
+    setStatus("Pull failed: Check internet / Sheet URL.");
+  }
+}
+
+async function pushToSheet() {
+  setStatus("Pushing stock to Google Sheet...");
+  try {
+    await fetch(SHEET_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(stock)
+    });
+    setStatus("Stock pushed to Google Sheet!");
+  } catch (e) {
+    setStatus("Push failed: Check internet.");
+  }
+}
+
+// Backup / Restore
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify({ stock, bills, credits, billNo }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `prati-backup-${new Date().toISOString().split("T")[0]}.json`;
+  a.click();
+}
+
+function restoreBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.stock) stock = d.stock;
+      if (d.bills) bills = d.bills;
+      if (d.credits) credits = d.credits;
+      if (d.billNo) billNo = d.billNo;
+      saveLocal();
+      document.getElementById("billNoDisplay").innerText = billNo;
+      refreshAll();
+      setStatus("Backup restored successfully!");
+    } catch { alert("Invalid backup file."); }
+  };
+  r.readAsText(file);
+}
+
+function refreshAll() {
+  renderBill();
+  renderStock();
+  renderAlerts();
+  renderCredits();
+  renderSales();
+}
+
+init();
+</script>
+</body>
+</html>
